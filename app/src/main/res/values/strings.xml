@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">自动连点器</string>
+
+    <!-- 权限相关 -->
+    <string name="perm_overlay_title">悬浮窗权限</string>
+    <string name="perm_overlay_desc">需要开启「显示在其他应用的上层」权限来显示控制悬浮窗</string>
+    <string name="perm_accessibility_title">无障碍服务权限</string>
+    <string name="perm_accessibility_desc">需要开启无障碍服务来模拟屏幕点击操作</string>
+    <string name="perm_accessibility_android16_warning">Android 16 限制说明：由于安全策略，侧载应用可能无法直接在设置中开启无障碍服务。如遇到此情况，请通过 ADB 命令授权，或通过应用商店安装。</string>
+    <string name="perm_miui_floating_title">MIUI 悬浮窗权限（额外）</string>
+    <string name="perm_miui_floating_desc">小米手机需额外在「设置 → 应用管理 → 自动连点器 → 显示悬浮窗」中开启</string>
+    <string name="perm_miui_autostart_title">自启动权限</string>
+    <string name="perm_miui_autostart_desc">建议在「设置 → 应用管理 → 自动连点器 → 自启动」中开启，防止服务被系统杀死</string>
+    <string name="perm_battery_optimization_title">省电策略</string>
+    <string name="perm_battery_optimization_desc">建议在「设置 → 省电与电池 → 应用省电 → 自动连点器」中选择「无限制」</string>
+    <string name="btn_open_settings">去设置</string>
+    <string name="btn_grant_adb">查看 ADB 命令</string>
+
+    <!-- 悬浮窗 -->
+    <string name="floating_start">▶ 开始</string>
+    <string name="floating_stop">■ 停止</string>
+    <string name="floating_settings">⚙ 区域</string>
+    <string name="floating_click_count_label">已点击: %d</string>
+
+    <!-- 区域选择器 -->
+    <string name="area_confirm">确认区域</string>
+    <string name="area_cancel">取消</string>
+    <string name="area_position_hint">选框中心将作为点击位置</string>
+
+    <!-- 无障碍服务 -->
+    <string name="accessibility_service_description">用于模拟手指点击屏幕指定位置</string>
+
+    <!-- 通知 -->
+    <string name="notification_channel_name">连点器服务</string>
+    <string name="notification_channel_desc">悬浮窗前台服务运行状态</string>
+    <string name="notification_text">自动连点器正在运行</string>
+</resources>

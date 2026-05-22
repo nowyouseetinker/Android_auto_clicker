@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>自动连点器 - 交互预览</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  /* ========== 手机模拟框 ========== */
+  .phone {
+    width: 375px;
+    min-height: 780px;
+    background: #fff;
+    border-radius: 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    overflow: hidden;
+    position: relative;
+    padding: 0;
+  }
+
+  /* ========== 状态栏 ========== */
+  .status-bar {
+    background: #6200EE;
+    color: #fff;
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* ========== 主内容区 ========== */
+  .screen {
+    position: relative;
+    min-height: 700px;
+    background: #f5f5f5;
+  }
+
+  /* ---- 主页面 ---- */
+  .page-main { padding: 20px; }
+
+  .app-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, #6200EE, #3700B3);
+    border-radius: 16px;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 28px;
+    box-shadow: 0 4px 12px rgba(98,0,238,0.3);
+  }
+
+  .app-title { text-align: center; font-size: 24px; font-weight: 700; margin-top: 8px; }
+  .app-subtitle { text-align: center; color: #888; font-size: 13px; margin-bottom: 20px; }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+
+  .perm-item {
+    display: flex;
+    align-items: center;
+    padding: 6px 0;
+  }
+  .perm-label { flex: 1; font-size: 14px; }
+  .perm-status { font-size: 13px; margin-right: 8px; }
+  .perm-status.granted { color: #4CAF50; }
+  .perm-status.denied { color: #f44336; }
+  .btn-small {
+    background: #6200EE; color: #fff;
+    border: none; border-radius: 6px;
+    padding: 6px 14px; font-size: 12px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-small:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-small:hover:not(:disabled) { opacity: 0.85; }
+
+  .miui-card .miui-hint { font-size: 12px; color: #999; margin-top: 4px; }
+
+  .btn-start {
+    width: 100%; height: 52px;
+    background: linear-gradient(135deg, #6200EE, #3700B3);
+    color: #fff;
+    border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+  .btn-start:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-start:hover:not(:disabled) { opacity: 0.9; }
+  .btn-start:active:not(:disabled) { transform: scale(0.97); }
+
+  .footer-note {
+    text-align: center; color: #bbb; font-size: 11px;
+    line-height: 1.8; margin-top: 16px;
+  }
+
+  /* ========== 悬浮窗控制面板 ========== */
+  .floating-panel {
+    position: absolute;
+    width: 180px;
+    background: rgba(30,30,30,0.92);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: box-shadow 0.2s;
+  }
+  .floating-panel:active { cursor: grabbing; box-shadow: 0 12px 32px rgba(0,0,0,0.5); }
+
+  .panel-titlebar {
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    cursor: grab;
+  }
+  .panel-titlebar:active { cursor: grabbing; }
+  .panel-close {
+    width: 22px; height: 22px;
+    background: rgba(255,255,255,0.15);
+    border: none; border-radius: 50%;
+    color: #fff; font-size: 11px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .panel-close:hover { background: rgba(255,255,255,0.3); }
+
+  .panel-body { padding: 10px; }
+
+  .panel-btns {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .panel-btn {
+    flex: 1; height: 36px;
+    border: none; border-radius: 8px;
+    color: #fff; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .panel-btn:active { transform: scale(0.95); }
+  .panel-btn.start { background: #4CAF50; }
+  .panel-btn.start.running { background: #FF9800; }
+  .panel-btn.stop { background: #f44336; }
+
+  .panel-btn-area {
+    width: 100%; height: 36px;
+    background: #607D8B;
+    border: none; border-radius: 8px;
+    color: #fff; font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: opacity 0.2s;
+  }
+  .panel-btn-area:hover { opacity: 0.85; }
+
+  .panel-info { font-size: 11px; color: rgba(255,255,255,0.6); text-align: center; line-height: 1.6; }
+  .panel-indicator {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4CAF50;
+    margin-right: 4px;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ========== 区域选择器覆盖层 ========== */
+  .area-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: none;
+  }
+  .area-overlay.active { display: block; }
+
+  .selection-box {
+    position: absolute;
+    border: 2.5px solid #4CAF50;
+    background: rgba(76,175,80,0.08);
+    cursor: move;
+    touch-action: none;
+  }
+  .selection-box .crosshair-h,
+  .selection-box .crosshair-v {
+    position: absolute;
+    background: rgba(76,175,80,0.25);
+  }
+  .selection-box .crosshair-h {
+    top: 50%; left: 0; right: 0; height: 1px;
+    transform: translateY(-0.5px);
+  }
+  .selection-box .crosshair-v {
+    left: 50%; top: 0; bottom: 0; width: 1px;
+    transform: translateX(-0.5px);
+  }
+  .selection-box .center-dot {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 8px; height: 8px;
+    background: #4CAF50;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px rgba(76,175,80,0.6);
+  }
+
+  .handle {
+    position: absolute;
+    width: 20px; height: 20px;
+    background: #4CAF50;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(76,175,80,0.5);
+    cursor: pointer;
+    z-index: 10;
+  }
+  .handle-tl { top: -10px; left: -10px; cursor: nw-resize; }
+  .handle-tr { top: -10px; right: -10px; cursor: ne-resize; }
+  .handle-bl { bottom: -10px; left: -10px; cursor: sw-resize; }
+  .handle-br { bottom: -10px; right: -10px; cursor: se-resize; }
+  .handle-t  { top: -10px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+  .handle-b  { bottom: -10px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+  .handle-l  { top: 50%; left: -10px; transform: translateY(-50%); cursor: w-resize; }
+  .handle-r  { top: 50%; right: -10px; transform: translateY(-50%); cursor: e-resize; }
+
+  .area-info-bar {
+    position: absolute;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.8);
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .area-btns {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+  }
+  .area-btn {
+    padding: 10px 22px;
+    border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .area-btn:active { transform: scale(0.95); }
+  .area-btn.confirm { background: #4CAF50; color: #fff; }
+  .area-btn.cancel { background: #9E9E9E; color: #fff; }
+
+  /* ========== 引导对话框 ========== */
+  .dialog-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .dialog-overlay.active { display: flex; }
+  .dialog-box {
+    background: #fff;
+    border-radius: 16px;
+    width: 300px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .dialog-box h3 { margin-bottom: 12px; font-size: 17px; }
+  .dialog-box p { font-size: 13px; color: #555; line-height: 1.7; }
+  .dialog-box .dialog-btns { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+  .dialog-box .dialog-btns button {
+    padding: 8px 20px;
+    border: none; border-radius: 8px;
+    font-size: 13px; cursor: pointer;
+  }
+  .dialog-box .dialog-btns .primary { background: #6200EE; color: #fff; }
+  .dialog-box .dialog-btns .secondary { background: #eee; color: #333; }
+
+  /* ========== 切换按钮 ========== */
+  .scene-switcher {
+    display: flex;
+    gap: 6px;
+    padding: 12px 16px;
+    background: #fff;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .scene-btn {
+    flex: 1;
+    padding: 8px 0;
+    background: #f0f0f0;
+    border: none; border-radius: 8px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .scene-btn.active { background: #6200EE; color: #fff; }
+  .scene-btn:hover:not(.active) { background: #e0e0e0; }
+
+  .scene {
+    display: none;
+  }
+  .scene.active { display: block; }
+
+  /* ========== 权限状态标签预览 ========== */
+  .badge-android16 {
+    background: #FF9800;
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <span>11:30</span>
+    <span>📶 🔋</span>
+  </div>
+
+  <!-- 场景切换 -->
+  <div class="scene-switcher">
+    <button class="scene-btn active" onclick="switchScene('main')">🏠 主页面</button>
+    <button class="scene-btn" onclick="switchScene('floating')">🪟 悬浮窗</button>
+    <button class="scene-btn" onclick="switchScene('area')">📍 选区</button>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 场景 1：主页面 -->
+  <!-- ============================================ -->
+  <div class="screen scene active" id="scene-main">
+    <div class="page-main">
+      <div class="app-icon">👆</div>
+      <div class="app-title">自动连点器</div>
+      <div class="app-subtitle">轻量级屏幕自动连点器</div>
+
+      <!-- 权限状态卡片 -->
+      <div class="card">
+        <div class="card-title">📋 权限状态</div>
+
+        <div class="perm-item">
+          <span class="perm-label">悬浮窗权限 <span class="badge-android16">必需</span></span>
+          <span class="perm-status granted" id="permOverlayStatus">✅ 已授权</span>
+          <button class="btn-small" onclick="togglePerm('overlay')" id="permOverlayBtn">去设置</button>
+        </div>
+        <div style="height:1px;background:#eee;margin:4px 0"></div>
+        <div class="perm-item">
+          <span class="perm-label">无障碍服务 <span class="badge-android16">必需</span></span>
+          <span class="perm-status denied" id="permAccStatus">❌ 未开启</span>
+          <button class="btn-small" onclick="togglePerm('accessibility')" id="permAccBtn">去开启</button>
+        </div>
+      </div>
+
+      <!-- MIUI 卡片 -->
+      <div class="card miui-card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="card-title" style="margin-bottom:0">📱 MIUI / HyperOS 额外设置</span>
+          <button class="btn-small" onclick="showMiuiDialog()">查看详情</button>
+        </div>
+        <div class="miui-hint">小米手机需要额外设置悬浮窗、自启动和省电策略</div>
+      </div>
+
+      <!-- 启动按钮 -->
+      <button class="btn-start" id="btnLaunch" onclick="simulateLaunch()">⚠️ 请先完成权限设置</button>
+
+      <!-- 底部说明 -->
+      <div class="footer-note">
+        使用说明<br>
+        ① 完成上方所有权限设置<br>
+        ② 点击「启动连点器」<br>
+        ③ 在悬浮窗中点击「选择区域」<br>
+        ④ 点击「开始」自动循环点击<br>
+        ⑤ 点击「停止」结束
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 场景 2：悬浮窗运行界面（模拟在其他 App 之上）-->
+  <!-- ============================================ -->
+  <div class="screen scene" id="scene-floating" style="background:#000;position:relative;overflow:hidden;">
+    <!-- 模拟背景 App -->
+    <div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:rgba(255,255,255,0.15);font-size:14px;pointer-events:none;">
+      <div style="font-size:48px;margin-bottom:16px;">▶</div>
+      <div>YouTube 正在播放...</div>
+    </div>
+
+    <!-- 悬浮控制面板 -->
+    <div class="floating-panel" id="floatingPanel" style="top:60px;left:30px;">
+      <div class="panel-titlebar" id="panelDragHandle">
+        <span>📌 自动连点器</span>
+        <button class="panel-close" onclick="switchScene('main')">✕</button>
+      </div>
+      <div class="panel-body">
+        <div class="panel-btns">
+          <button class="panel-btn start" id="btnStartClick" onclick="toggleClicking()">▶ 开始</button>
+          <button class="panel-btn stop" onclick="stopClicking()">■ 停止</button>
+        </div>
+        <button class="panel-btn-area" onclick="switchScene('area')">⚙ 选择区域</button>
+        <div class="panel-info">
+          <span id="clickCountDisplay">已点击: 0 次</span><br>
+          <span id="areaInfoDisplay">区域: 120,260 240×180</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================ -->
+  <!-- 场景 3：区域选择器 -->
+  <!-- ============================================ -->
+  <div class="screen scene" id="scene-area" style="background:#000;position:relative;overflow:hidden;">
+    <!-- 模拟背景 App -->
+    <div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:rgba(255,255,255,0.1);font-size:14px;pointer-events:none;">
+      <div style="font-size:48px;margin-bottom:16px;">▶</div>
+      <div>YouTube</div>
+    </div>
+
+    <!-- 半透明遮罩 -->
+    <div style="position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.65);z-index:1;"></div>
+
+    <!-- 选框（可拖拽缩放） -->
+    <div class="selection-box" id="selectionBox" style="left:70px;top:180px;width:220px;height:170px;z-index:2;">
+      <div class="crosshair-h"></div>
+      <div class="crosshair-v"></div>
+      <div class="center-dot"></div>
+      <!-- 8 个手柄 -->
+      <div class="handle handle-tl" data-dir="tl"></div>
+      <div class="handle handle-tr" data-dir="tr"></div>
+      <div class="handle handle-bl" data-dir="bl"></div>
+      <div class="handle handle-br" data-dir="br"></div>
+      <div class="handle handle-t" data-dir="t"></div>
+      <div class="handle handle-b" data-dir="b"></div>
+      <div class="handle handle-l" data-dir="l"></div>
+      <div class="handle handle-r" data-dir="r"></div>
+    </div>
+
+    <!-- 坐标信息 -->
+    <div class="area-info-bar" id="areaInfoBar" style="z-index:2;">
+      (70, 180)  220 × 170
+    </div>
+
+    <!-- 按钮 -->
+    <div class="area-btns" style="z-index:2;">
+      <button class="area-btn confirm" onclick="confirmArea()">✅ 确认区域</button>
+      <button class="area-btn cancel" onclick="switchScene('floating')">✕ 取消</button>
+    </div>
+  </div>
+
+  <!-- ========== MIUI 引导对话框 ========== -->
+  <div class="dialog-overlay" id="miuiDialog">
+    <div class="dialog-box">
+      <h3>MIUI / HyperOS 额外设置</h3>
+      <p>
+        1️⃣ <b>显示悬浮窗</b><br>
+        设置 → 应用管理 → 自动连点器 → 显示悬浮窗 → 允许<br><br>
+        2️⃣ <b>自启动</b><br>
+        设置 → 应用管理 → 自动连点器 → 自启动 → 允许<br><br>
+        3️⃣ <b>省电策略 → 无限制</b><br>
+        设置 → 省电与电池 → 应用省电 → 自动连点器 → 无限制
+      </p>
+      <div class="dialog-btns">
+        <button class="secondary" onclick="closeDialog('miuiDialog')">知道了</button>
+        <button class="primary" onclick="closeDialog('miuiDialog')">去设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Android 16 受限设置提示 ========== -->
+  <div class="dialog-overlay" id="android16Dialog">
+    <div class="dialog-box">
+      <h3>⚠️ Android 16 受限设置</h3>
+      <p>
+        由于 Android 16 的安全策略，侧载应用可能无法直接在「设置 → 无障碍」中找到本应用。<br><br>
+        <b>解决方案：</b><br>
+        通过 ADB 命令授权：<br>
+        <code style="display:block;background:#f5f5f5;padding:8px;border-radius:6px;font-size:11px;margin:8px 0;word-break:break-all;">
+          adb shell settings put secure enabled_accessibility_services com.autoclicker/.service.AutoClickAccessibilityService
+        </code>
+        或将 APK 通过应用商店安装。
+      </p>
+      <div class="dialog-btns">
+        <button class="secondary" onclick="closeDialog('android16Dialog')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ========== 场景切换 ==========
+  function switchScene(id) {
+    document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.scene-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('scene-' + id).classList.add('active');
+    document.querySelector(`.scene-btn[onclick*="'${id}'"]`).classList.add('active');
+  }
+
+  // ========== 权限切换模拟 ==========
+  const permState = { overlay: true, accessibility: false };
+
+  function togglePerm(type) {
+    if (type === 'overlay') {
+      // 点击后切换状态模拟用户去设置页面打开
+      permState.overlay = !permState.overlay;
+    } else {
+      // Android 16 受限提示
+      document.getElementById('android16Dialog').classList.add('active');
+      return;
+    }
+    updatePermUI();
+  }
+
+  function updatePermUI() {
+    const overlayEl = document.getElementById('permOverlayStatus');
+    const accEl = document.getElementById('permAccStatus');
+    const overlayBtn = document.getElementById('permOverlayBtn');
+    const accBtn = document.getElementById('permAccBtn');
+    const launchBtn = document.getElementById('btnLaunch');
+
+    overlayEl.textContent = permState.overlay ? '✅ 已授权' : '❌ 未授权';
+    overlayEl.className = 'perm-status ' + (permState.overlay ? 'granted' : 'denied');
+    overlayBtn.disabled = permState.overlay;
+
+    accEl.textContent = permState.accessibility ? '✅ 已开启' : '❌ 未开启';
+    accEl.className = 'perm-status ' + (permState.accessibility ? 'granted' : 'denied');
+    accBtn.disabled = permState.accessibility;
+
+    const allDone = permState.overlay && permState.accessibility;
+    launchBtn.disabled = !allDone;
+    launchBtn.textContent = allDone ? '🚀 启动连点器' : '⚠️ 请先完成权限设置';
+    launchBtn.style.opacity = allDone ? '1' : '0.4';
+  }
+
+  // ========== 无障碍权限 - 模拟 ADB 授权 ==========
+  function grantAccessibilityViaAdb() {
+    closeDialog('android16Dialog');
+    permState.accessibility = true;
+    updatePermUI();
+  }
+
+  // 添加触发 ADB 的按钮
+  document.addEventListener('DOMContentLoaded', function() {
+    const adbBtn = document.querySelector('#android16Dialog .dialog-btns .secondary');
+    if (adbBtn) {
+      const newBtn = document.createElement('button');
+      newBtn.className = 'primary';
+      newBtn.textContent = '✅ 模拟 ADB 授权';
+      newBtn.onclick = grantAccessibilityViaAdb;
+      adbBtn.parentNode.insertBefore(newBtn, adbBtn.nextSibling);
+    }
+  });
+
+  // ========== 启动连点器 ==========
+  function simulateLaunch() {
+    if (!permState.overlay || !permState.accessibility) return;
+    switchScene('floating');
+  }
+
+  // ========== 开始/停止点击 ==========
+  let clickCount = 0;
+  let isClicking = false;
+  let clickTimer = null;
+
+  function toggleClicking() {
+    if (isClicking) {
+      stopClicking();
+    } else {
+      startClicking();
+    }
+  }
+
+  function startClicking() {
+    isClicking = true;
+    const btn = document.getElementById('btnStartClick');
+    btn.textContent = '⏸ 运行中';
+    btn.classList.add('running');
+    document.getElementById('clickCountDisplay').innerHTML =
+      '<span class="panel-indicator"></span>已点击: 0 次';
+    clickCount = 0;
+
+    // 模拟每3秒点击一次（预览中加速）
+    if (clickTimer) clearInterval(clickTimer);
+    clickTimer = setInterval(() => {
+      clickCount++;
+      document.getElementById('clickCountDisplay').innerHTML =
+        '<span class="panel-indicator"></span>已点击: ' + clickCount + ' 次';
+    }, 3000);
+  }
+
+  function stopClicking() {
+    isClicking = false;
+    const btn = document.getElementById('btnStartClick');
+    btn.textContent = '▶ 开始';
+    btn.classList.remove('running');
+    document.getElementById('clickCountDisplay').textContent = '已点击: ' + clickCount + ' 次';
+    if (clickTimer) { clearInterval(clickTimer); clickTimer = null; }
+  }
+
+  // ========== 确认区域 ==========
+  function confirmArea() {
+    const box = document.getElementById('selectionBox');
+    const left = parseInt(box.style.left);
+    const top = parseInt(box.style.top);
+    const w = parseInt(box.style.width);
+    const h = parseInt(box.style.height);
+    document.getElementById('areaInfoDisplay').textContent =
+      `区域: ${left},${top} ${w}×${h}`;
+    switchScene('floating');
+  }
+
+  // ========== 悬浮窗拖拽 ==========
+  (function() {
+    const panel = document.getElementById('floatingPanel');
+    const handle = document.getElementById('panelDragHandle');
+    let isDragging = false, startX, startY, origX, origY;
+
+    function onStart(e) {
+      const touch = e.touches ? e.touches[0] : e;
+      // 只从标题栏拖拽
+      if (!e.target.closest('.panel-titlebar')) return;
+      isDragging = true;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      origX = parseInt(panel.style.left) || 30;
+      origY = parseInt(panel.style.top) || 60;
+      panel.style.cursor = 'grabbing';
+      e.preventDefault();
+    }
+
+    function onMove(e) {
+      if (!isDragging) return;
+      const touch = e.touches ? e.touches[0] : e;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+      const phone = panel.closest('.phone');
+      const rect = phone.getBoundingClientRect();
+
+      let newX = origX + dx;
+      let newY = origY + dy;
+      // 边界
+      newX = Math.max(0, Math.min(rect.width - 180, newX));
+      newY = Math.max(0, Math.min(rect.height - 160, newY));
+
+      panel.style.left = newX + 'px';
+      panel.style.top = newY + 'px';
+      e.preventDefault();
+    }
+
+    function onEnd() {
+      isDragging = false;
+      panel.style.cursor = '';
+    }
+
+    panel.addEventListener('mousedown', onStart);
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onEnd);
+    panel.addEventListener('touchstart', onStart, {passive:false});
+    document.addEventListener('touchmove', onMove, {passive:false});
+    document.addEventListener('touchend', onEnd);
+  })();
+
+  // ========== 区域选框拖拽/缩放 ==========
+  (function() {
+    const box = document.getElementById('selectionBox');
+    const handles = box.querySelectorAll('.handle');
+    let mode = 'move';
+    let isDragging = false;
+    let startX, startY, origL, origT, origR, origB, origW, origH;
+
+    function getRect() {
+      return {
+        l: parseInt(box.style.left),
+        t: parseInt(box.style.top),
+        w: parseInt(box.style.width),
+        h: parseInt(box.style.height),
+        r: parseInt(box.style.left) + parseInt(box.style.width),
+        b: parseInt(box.style.top) + parseInt(box.style.height)
+      };
+    }
+
+    function updateInfo(r) {
+      document.getElementById('areaInfoBar').textContent =
+        `(${r.l}, ${r.t})  ${r.w} × ${r.h}`;
+    }
+
+    function onStart(e) {
+      const touch = e.touches ? e.touches[0] : e;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      const r = getRect();
+      origL = r.l; origT = r.t; origR = r.r; origB = r.b;
+      origW = r.w; origH = r.h;
+
+      // 判断是否点击了手柄
+      const handle = e.target.closest('.handle');
+      if (handle) {
+        const phone = box.closest('.phone');
+        const phoneRect = phone.getBoundingClientRect();
+        // 转换屏幕坐标到选框相对坐标
+        mode = 'resize-' + handle.dataset.dir;
+      } else {
+        mode = 'move';
+      }
+      isDragging = true;
+      e.preventDefault();
+    }
+
+    function onMove(e) {
+      if (!isDragging) return;
+      const touch = e.touches ? e.touches[0] : e;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      const MIN = 40;
+      let l = origL, t = origT, r = origR, b = origB;
+      const parent = box.parentElement;
+      const maxW = parent.clientWidth;
+      const maxH = parent.clientHeight;
+
+      if (mode === 'move') {
+        l = origL + dx;
+        t = origT + dy;
+        r = l + origW;
+        b = t + origH;
+        // boundary
+        l = Math.max(0, Math.min(maxW - origW, l));
+        t = Math.max(0, Math.min(maxH - origH, t));
+        r = l + origW;
+        b = t + origH;
+      } else if (mode === 'resize-br') { r = origR + dx; b = origB + dy; }
+      else if (mode === 'resize-bl') { l = origL + dx; b = origB + dy; }
+      else if (mode === 'resize-tr') { r = origR + dx; t = origT + dy; }
+      else if (mode === 'resize-tl') { l = origL + dx; t = origT + dy; }
+      else if (mode === 'resize-t') { t = origT + dy; }
+      else if (mode === 'resize-b') { b = origB + dy; }
+      else if (mode === 'resize-l') { l = origL + dx; }
+      else if (mode === 'resize-r') { r = origR + dx; }
+
+      // min size
+      if (r - l < MIN) { if (mode.includes('l')) l = r - MIN; else r = l + MIN; }
+      if (b - t < MIN) { if (mode.includes('t')) t = b - MIN; else b = t + MIN; }
+
+      // boundary
+      l = Math.max(0, Math.min(maxW, l));
+      t = Math.max(0, Math.min(maxH, t));
+      r = Math.max(0, Math.min(maxW, r));
+      b = Math.max(0, Math.min(maxH, b));
+
+      // re-check min
+      if (r - l < MIN) { if (l === 0) r = MIN; else l = r - MIN; }
+      if (b - t < MIN) { if (t === 0) b = MIN; else t = b - MIN; }
+
+      box.style.left = l + 'px';
+      box.style.top = t + 'px';
+      box.style.width = (r - l) + 'px';
+      box.style.height = (b - t) + 'px';
+
+      updateInfo({l, t, w: r-l, h: b-t});
+      e.preventDefault();
+    }
+
+    function onEnd() {
+      isDragging = false;
+    }
+
+    box.addEventListener('mousedown', onStart);
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onEnd);
+    box.addEventListener('touchstart', onStart, {passive:false});
+    document.addEventListener('touchmove', onMove, {passive:false});
+    document.addEventListener('touchend', onEnd);
+  })();
+
+  // ========== 对话框 ==========
+  function showMiuiDialog() { document.getElementById('miuiDialog').classList.add('active'); }
+  function closeDialog(id) { document.getElementById(id).classList.remove('active'); }
+  function showAndroid16Dialog() { document.getElementById('android16Dialog').classList.add('active'); }
+
+  // ========== 初始化 ==========
+  updatePermUI();
+</script>
+</body>
+</html>
